@@ -1,0 +1,171 @@
+.workspace-users {
+  --users-border: #dce4e8;
+  --users-text: #17232f;
+  --users-muted: #526171;
+  --users-teal: #145c52;
+
+  min-width: 0;
+  color: var(--users-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.workspace-users h2 {
+  margin: 0 0 14px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.workspace-users h2 span {
+  margin-left: 4px;
+  color: var(--users-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.workspace-users p {
+  margin: 0;
+  color: var(--users-muted);
+}
+
+.workspace-users [role='alert'] {
+  color: #a32121;
+}
+
+.workspace-users__table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--users-border);
+  border-radius: 10px;
+}
+
+.workspace-users__table-wrap:focus-visible {
+  outline: 2px solid var(--users-teal);
+  outline-offset: 2px;
+}
+
+.workspace-users table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+}
+
+.workspace-users :is(th, td) {
+  padding: 13px 16px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.workspace-users thead th {
+  background: #f5f7f8;
+  color: var(--users-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.workspace-users tbody :is(th, td) {
+  border-top: 1px solid var(--users-border);
+}
+
+.workspace-users tbody th {
+  font-weight: 600;
+}
+
+.workspace-users tbody tr:hover {
+  background: #f8fbfa;
+}
+
+.workspace-users__number {
+  width: 56px;
+  color: var(--users-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-users__badge {
+  display: inline-flex;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #edf0f3;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.workspace-users__badge[data-tone='linked'] {
+  background: #e7f2ef;
+  color: var(--users-teal);
+}
+
+.workspace-users__badge[data-tone='admin'] {
+  background: #e3edff;
+  color: #234b91;
+}
+
+.workspace-users button {
+  padding: 6px 10px;
+  border: 1px solid var(--users-border);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--users-teal);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.workspace-users button:disabled {
+  opacity: 0.6;
+}
+
+@media (max-width: 600px) {
+  .workspace-users :is(th, td) {
+    padding: 10px 12px;
+  }
+}
+.user-directory-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  vertical-align: middle;
+}
+
+.user-directory-identity > .user-directory-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  background-color: #dff0eb;
+  color: #126458;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.user-directory-identity > .user-directory-avatar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.user-directory-identity > .user-directory-name {
+  color: #192a3b;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+html[data-workspace-theme="dark"]
+  .user-directory-identity > .user-directory-avatar {
+  background-color: #21433f;
+  color: #8ce5d1;
+}
+
+html[data-workspace-theme="dark"]
+  .user-directory-identity > .user-directory-name {
+  color: #edf3fa;
+}

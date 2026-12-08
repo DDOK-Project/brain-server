@@ -1,0 +1,75 @@
+.workspace main nav.table-pagination {
+  --pagination-text: #40556a;
+  --pagination-surface: #fff;
+  --pagination-hover: #edf5f6;
+  --pagination-border: #cbd8e2;
+  --pagination-focus: #126458;
+
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 14px;
+  color: var(--pagination-text);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-workspace-theme="dark"] .workspace main nav.table-pagination {
+  --pagination-text: #d4e0ec;
+  --pagination-surface: #202e3d;
+  --pagination-hover: #2a3a4b;
+  --pagination-border: #3c5063;
+  --pagination-focus: #8ce5d1;
+}
+
+.workspace main nav.table-pagination >
+  :is(.table-pagination__summary, .table-pagination__controls) {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.workspace main nav.table-pagination .table-pagination__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.workspace main nav.table-pagination
+  :is(.table-pagination__page, .table-pagination__range) {
+  white-space: nowrap;
+}
+
+.workspace main nav.table-pagination :is(button, select) {
+  box-sizing: border-box;
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--pagination-border);
+  border-radius: 8px;
+  background: var(--pagination-surface);
+  color: var(--pagination-text);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.workspace main nav.table-pagination button:hover:not(:disabled) {
+  background: var(--pagination-hover);
+}
+
+.workspace main nav.table-pagination button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.workspace main nav.table-pagination :is(button, select):focus-visible {
+  outline: 2px solid var(--pagination-focus);
+  outline-offset: 2px;
+}

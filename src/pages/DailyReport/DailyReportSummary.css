@@ -1,0 +1,32 @@
+.daily-report .daily-report-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+  gap: 8px;
+  margin: 14px 20px;
+  padding: 0;
+  min-width: 0;
+}
+
+.daily-report-summary__card {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ws-border, color-mix(in srgb, currentColor 22%, transparent));
+  border-radius: 10px;
+  background: var(--ws-raised, color-mix(in srgb, currentColor 5%, transparent));
+}
+
+.daily-report-summary__card dt {
+  color: var(--ws-muted, inherit);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.daily-report-summary__card dd {
+  margin: 4px 0 0;
+  color: var(--ws-text, inherit);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}

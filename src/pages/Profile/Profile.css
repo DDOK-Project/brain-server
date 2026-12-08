@@ -1,0 +1,197 @@
+.workspace .workspace-profile-button,
+.workspace .workspace-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.workspace .workspace-icon-button {
+  min-width: 36px;
+  font-size: 1.25rem;
+}
+
+.workspace .workspace-profile-button:hover,
+.workspace .workspace-icon-button:hover:not(:disabled) {
+  background: var(--ws-hover, #eaf1f5);
+}
+
+.profile-settings {
+  --profile-surface: #fff;
+  --profile-border: #cbd8e2;
+  --profile-text: #172635;
+  --profile-muted: #506476;
+  --profile-accent: #126458;
+  --profile-button-text: #fff;
+  --profile-error: #a12835;
+
+  display: grid;
+  gap: 20px;
+  max-width: 680px;
+  color: var(--profile-text);
+}
+
+html[data-workspace-theme="dark"] .profile-settings {
+  --profile-surface: #182331;
+  --profile-border: #50657a;
+  --profile-text: #f1f5f9;
+  --profile-muted: #bac9d7;
+  --profile-accent: #8ce5d1;
+  --profile-button-text: #102a25;
+  --profile-error: #ffb8be;
+}
+
+.profile-settings fieldset {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--profile-border);
+  border-radius: 12px;
+  background: var(--profile-surface);
+  color: var(--profile-text);
+}
+
+.profile-settings legend {
+  padding-inline: 6px;
+  font-weight: 700;
+}
+
+.profile-settings label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.profile-settings input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--profile-border);
+  border-radius: 8px;
+  background: var(--profile-surface);
+  color: var(--profile-text);
+  font: inherit;
+}
+
+.profile-settings button {
+  justify-self: start;
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--profile-accent);
+  color: var(--profile-button-text);
+  font: inherit;
+  font-weight: 650;
+}
+
+.profile-settings small {
+  color: var(--profile-muted);
+}
+
+.profile-settings__avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-settings__notice {
+  margin: 0;
+}
+
+.profile-settings__notice[data-kind="error"] {
+  color: var(--profile-error);
+}
+
+.workspace .profile-settings {
+  max-width: 760px;
+}
+
+.workspace .profile-settings form > fieldset {
+  padding: 20px;
+  background: var(--profile-surface);
+  border-color: var(--profile-border);
+}
+
+.workspace .profile-settings form > fieldset > button[type="submit"] {
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--profile-accent);
+  color: var(--profile-button-text);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.workspace .profile-settings form > fieldset > button[type="submit"]:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+
+.workspace .profile-settings form > fieldset > button[type="submit"]:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.workspace .profile-settings input[type="file"]::file-selector-button {
+  margin-inline-end: 10px;
+  padding: 5px 9px;
+  border: 1px solid var(--profile-border);
+  border-radius: 6px;
+  background: var(--profile-surface);
+  color: var(--profile-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.workspace .profile-settings__photo-preview {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--profile-border);
+  border-radius: 12px;
+  background: var(--profile-surface);
+  color: var(--profile-muted);
+  font-size: 0.875rem;
+}
+
+.workspace .profile-settings__photo-preview img {
+  display: block;
+  width: min(100%, 240px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+@media (min-width: 1100px) {
+  .workspace .profile-settings.profile-settings--with-avatar {
+    max-width: 1120px;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .workspace .profile-settings--with-avatar > :is(form, .profile-settings__notice) {
+    grid-column: 1;
+  }
+
+  .workspace .profile-settings--with-avatar > .profile-settings__photo-preview {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+  }
+}

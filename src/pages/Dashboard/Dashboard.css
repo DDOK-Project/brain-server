@@ -1,0 +1,208 @@
+.dashboard-panel {
+  min-height: 420px;
+  padding: 20px;
+  border: 1px solid #64748b;
+  border-radius: 12px;
+}
+
+.dashboard-panel .team-members {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #64748b;
+}
+
+.dashboard-panel .member-panel {
+  border: 0;
+  padding: 0;
+}
+.dashboard-panel {
+  min-height: 500px;
+  border: 1px solid #111;
+  border-radius: 0;
+}
+
+.dashboard-panel .team-members {
+  justify-content: space-between;
+  border-bottom: 0;
+}
+
+.dashboard-panel {
+  overflow: hidden;
+  border: 1px solid #dce3e9;
+  border-radius: 13px;
+}
+
+.dashboard-panel {
+  padding: 0;
+  min-height: 0;
+}
+
+.dashboard-panel .team-members {
+  padding: 0;
+  border-bottom: 1px solid #dce3e9;
+}
+.dashboard-panel .member-panel {
+  margin: 0;
+  padding: 24px;
+}
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 20px;
+}
+
+.dashboard-card {
+  padding: 14px 16px;
+  border: 1px solid #dce3e9;
+  border-radius: 10px;
+  background: #f7f9fa;
+}
+
+.dashboard-card dt {
+  color: #536579;
+  font-size: 1rem;
+}
+
+.dashboard-card dd {
+  margin: 6px 0 0;
+  color: #172535;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.reporting-period {
+  min-inline-size: 0;
+  margin: 16px 20px 0;
+  padding: 10px 14px 14px;
+  border: 1px solid #dce3e9;
+  border-radius: 10px;
+  background: #f7f9fa;
+}
+
+.reporting-period legend {
+  padding: 0 6px;
+  color: #536579;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reporting-period-controls,
+.reporting-period-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.reporting-period-controls {
+  gap: 12px 20px;
+}
+
+.reporting-period label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #536579;
+  font-size: 0.9375rem;
+}
+
+.reporting-period button,
+.reporting-period input {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #dce3e9;
+  border-radius: 8px;
+  background: #fff;
+  color: #172535;
+  font: inherit;
+}
+
+.reporting-period button {
+  cursor: pointer;
+}
+
+.reporting-period button:hover {
+  border-color: #b8d5cb;
+  background: #e6f2ee;
+  color: #18584e;
+}
+
+.reporting-period :is(button, input):focus-visible {
+  outline: 2px solid #18584e;
+  outline-offset: 2px;
+}
+.reporting-period-controls {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 3px;
+}
+
+.reporting-period-actions {
+  flex-wrap: nowrap;
+}
+
+.reporting-period-actions,
+.reporting-period-controls > label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.workspace .dashboard-panel .metric-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 12px;
+  padding: 16px 20px 4px;
+}
+
+.workspace .dashboard-panel .metric-cards > .metric-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  border: 1px solid #d6e0ea;
+  border-radius: 10px;
+  background-color: #f5f8fa;
+  color: #162433;
+}
+
+.workspace .dashboard-panel .metric-card > .metric-label {
+  display: block;
+  color: #475b70;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.workspace .dashboard-panel .metric-card > .metric-value {
+  display: block;
+  color: inherit;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-workspace-theme="dark"] .workspace .dashboard-panel
+  .metric-cards > .metric-card {
+  border-color: var(--ws-border, #3c5063);
+  background-color: var(--ws-raised, #202e3d);
+  color: var(--ws-text, #f1f5f9);
+}
+
+html[data-workspace-theme="dark"] .workspace .dashboard-panel
+  .metric-card > .metric-label {
+  color: var(--ws-muted, #b5c4d3);
+}
+
+html[data-workspace-theme="dark"] .workspace .dashboard-panel
+  .metric-card > .metric-value > .workspace-metric-value {
+  color: inherit;
+}
