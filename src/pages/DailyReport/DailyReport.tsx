@@ -7,6 +7,7 @@ import {
 } from '../../lib/reportingDay'
 import { supabase } from '../../lib/supabase'
 import ReportingPeriod from '../Dashboard/components/ReportingPeriod'
+import useLinkedInActivityRevision from '../../lib/useLinkedInActivityRevision'
 import './DailyReport.css'
 import './DailyReportSummary.css'
 
@@ -140,6 +141,7 @@ function ReportView({
   const [formDate, setFormDate] = useState<string | null>(null)
   const saveInProgress = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
+  const activityRevision = useLinkedInActivityRevision()
 
   const today = currentReportingDate()
   const showUser = true
@@ -226,7 +228,7 @@ function ReportView({
     return () => {
       cancelled = true
     }
-  }, [memberId, fromDate, toDate, validPeriod, requestKey])
+  }, [memberId, fromDate, toDate, validPeriod, requestKey, activityRevision])
 
   const selectedReportDate = editing?.report_date ?? formDate ?? today
   const [formCounts, setFormCounts] = useState<{

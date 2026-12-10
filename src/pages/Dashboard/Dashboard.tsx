@@ -10,6 +10,8 @@ import { supabase } from '../../lib/supabase'
 import MemberTabs from './components/MemberTabs'
 import MetricCards, { type MetricAmounts } from './components/MetricsCards'
 import ReportingPeriod from './components/ReportingPeriod'
+import ConnectionActivityChart from './components/ConnectionActivityChart'
+import useLinkedInActivityRevision from '../../lib/useLinkedInActivityRevision'
 import './Dashboard.css'
 
 type TeamMember = {
@@ -77,11 +79,11 @@ async function loadSubmittedReportMetrics(
   return amounts
 }
 
-function countActiveCandidateConnects(
+function countActiveCandidateEvents(
+  dateColumn: 'occurred_at' | 'accepted_at',
   start: string,
   endExclusive: string,
   memberId: string | undefined,
-  acceptedOnly = false,
 ) {
   const query = supabase
     .from('linkedin_events')
@@ -92,11 +94,10 @@ function countActiveCandidateConnects(
     .eq('action', 'connect')
     .eq('hide_from_contact_history', false)
     .is('sender.archived_at', null)
-    .gte('occurred_at', start)
-    .lt('occurred_at', endExclusive)
+    .gte(dateColumn, start)
+    .lt(dateColumn, endExclusive)
 
   if (memberId) query.eq('member_id', memberId)
-  if (acceptedOnly) query.in('status', ['accept', 'accepted'])
 
   return query
 }
@@ -111,7 +112,7 @@ export default function Dashboard({
   const [fromDate, setFromDate] = useState(currentReportingDate)
   const [toDate, setToDate] = useState(fromDate)
   const [countsResult, setCountsResult] = useState<CountsResult | null>(null)
-
+  const activityRevision = useLinkedInActivityRevision()
   const member = isAdmin
     ? teamMembers.find((item) => item.id === selectedMemberId)
     : teamMembers.find((item) => item.supabaseId === userId)
@@ -140,8 +141,18 @@ export default function Dashboard({
         const endExclusive = reportingDayStart(shiftReportingDate(toDate, 1))
 
         const [connects, accepts, reportAmounts] = await Promise.all([
-          countActiveCandidateConnects(start, endExclusive, selectedSupabaseId),
-          countActiveCandidateConnects(start, endExclusive, selectedSupabaseId, true),
+          countActiveCandidateEvents(
+            'occurred_at',
+            start,
+            endExclusive,
+            selectedSupabaseId,
+          ),
+          countActiveCandidateEvents(
+            'accepted_at',
+            start,
+            endExclusive,
+            selectedSupabaseId,
+          ),
           loadSubmittedReportMetrics(fromDate, toDate, selectedSupabaseId),
         ])
 
@@ -171,7 +182,7 @@ export default function Dashboard({
     return () => {
       cancelled = true
     }
-  }, [requestKey, selectedSupabaseId, fromDate, toDate])
+  }, [requestKey, selectedSupabaseId, fromDate, toDate, activityRevision])
 
   const dashboardAmounts: MetricAmounts =
     currentResult?.status === 'ready' ? currentResult.amounts : {}
@@ -198,9 +209,20 @@ export default function Dashboard({
       ) : loading ? (
         <WorkspaceLoader label="Loading dashboard metrics" />
       ) : currentResult?.status === 'error' ? (
-        <p role="alert">Could not load LinkedIn counts.</p>
+        <p role="alert">Could not load dashboard metrics.</p>
       ) : (
-        <MetricCards amounts={dashboardAmounts} />
+        <>
+          <MetricCards amounts={dashboardAmounts} />
+
+          {canLoadCounts && (
+            <ConnectionActivityChart
+              start={reportingDayStart(fromDate)}
+              endExclusive={reportingDayStart(shiftReportingDate(toDate, 1))}
+              memberId={selectedSupabaseId}
+              members={teamMembers}
+            />
+          )}
+        </>
       )}
     </section>
   )

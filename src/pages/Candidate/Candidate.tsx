@@ -8,6 +8,7 @@ import {
   reportingDayStart,
   shiftReportingDate,
 } from '../../lib/reportingDay'
+import useLinkedInActivityRevision from '../../lib/useLinkedInActivityRevision'
 import './Candidate.css'
 
 type CandidateProps = {
@@ -36,6 +37,7 @@ type TimelineEntry = {
 }
 
 type CandidateTab = 'active' | 'reconnection'
+type DateBasis = 'sent' | 'accepted'
 
 const statusLabels: Record<string, string> = {
   pending: 'Pending',
@@ -127,6 +129,20 @@ function CandidateList({
   const [error, setError] = useState('')
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState(currentReportingDate)
+  const [dateBasis, setDateBasis] = useState<DateBasis>('sent')
+  const dateColumn = dateBasis === 'accepted' ? 'accepted_at' : 'occurred_at'
+  const activityRevision = useLinkedInActivityRevision()
+
+  function selectDateBasis(nextBasis: DateBasis) {
+    if (nextBasis === dateBasis) return
+
+    prepareRequest()
+    setPage(0)
+    setDateBasis(nextBasis)
+    if (nextBasis === 'accepted') {
+      setFilters((current) => ({ ...current, status: '' }))
+    }
+  }
 
   function selectDate(date: string) {
     if (!isReportingDate(date) || date === selectedDate) return
@@ -156,9 +172,9 @@ function CandidateList({
           )
           .eq('action', 'connect')
           .eq('hide_from_contact_history', false)
-          .gte('occurred_at', reportingDayStart(selectedDate))
-          .lt('occurred_at', reportingDayStart(shiftReportingDate(selectedDate, 1)))
-          .order('occurred_at', { ascending: false })
+          .gte(dateColumn, reportingDayStart(selectedDate))
+          .lt(dateColumn, reportingDayStart(shiftReportingDate(selectedDate, 1)))
+          .order(dateColumn, { ascending: false })
           .order('id', { ascending: false })
           .range(page * pageSize, (page + 1) * pageSize - 1)
 
@@ -229,7 +245,7 @@ function CandidateList({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [memberId, needsReconnection, page, pageSize, filters, selectedDate])
+  }, [memberId, needsReconnection, page, pageSize, filters, selectedDate, dateColumn, activityRevision])
 
   function prepareRequest() {
     setExpandedId(null)
@@ -278,9 +294,11 @@ function CandidateList({
 
   const emptyMessage = hasFilters
     ? 'No candidates match your filters.'
-    : needsReconnection
-      ? 'No candidates need reconnection.'
-      : 'No active candidates.'
+    : dateBasis === 'accepted'
+      ? 'No acceptances in this reporting day.'
+      : needsReconnection
+        ? 'No candidates need reconnection.'
+        : 'No active candidates.'
 
   return (
     <section className="candidate-page" aria-label="Candidates">
@@ -315,7 +333,9 @@ function CandidateList({
 
       <div className="candidate-date-row">
         <p className="candidate-total" role="status" aria-atomic="true">
-          {hasFilters ? 'Matching candidates' : 'Total candidates'}{' '}
+          {dateBasis === 'accepted'
+            ? hasFilters ? 'Matching acceptances' : 'Total acceptances'
+            : hasFilters ? 'Matching candidates' : 'Total candidates'}{' '}
           <strong>{loading || error ? '—' : total.toLocaleString()}</strong>
         </p>
 
@@ -345,6 +365,18 @@ function CandidateList({
             >
               Next
             </button>
+            <label>
+              Date basis
+              <select
+                value={dateBasis}
+                onChange={(event) =>
+                  selectDateBasis(event.target.value === 'accepted' ? 'accepted' : 'sent')
+                }
+              >
+                <option value="sent">Request sent</option>
+                <option value="accepted">Marked accepted</option>
+              </select>
+            </label>
             <label>
               Date
               <input

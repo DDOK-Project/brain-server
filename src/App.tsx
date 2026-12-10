@@ -169,10 +169,16 @@ function Workspace({
     <div className="workspace">
       <aside>
         <div className="workspace-logo">
-          <span className="workspace-mark" aria-hidden="true">
-            <i /><i /><i /><i />
-          </span>
-          Team Workspace
+          {/* <span className="workspace-mark" aria-hidden="true"> */}
+            <img
+              className="team-workspace-logo"
+              src={`${import.meta.env.BASE_URL}team-workspace-logo.png`}
+              alt=""
+              width={36}
+              height={36}
+            />
+          {/* </span> */}
+          2M Rich
         </div>
 
         <nav aria-label="Workspace navigation">

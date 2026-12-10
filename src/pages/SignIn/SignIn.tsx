@@ -50,10 +50,16 @@ export default function SignIn() {
     <main className="workspace-sign-in">
       <section className="sign-in-card" aria-labelledby="sign-in-title">
         <div className="sign-in-brand">
-          <span className="sign-in-mark" aria-hidden="true">
-            <i /><i /><i /><i />
-          </span>
-          Team Workspace
+          {/* <span className="sign-in-mark" aria-hidden="true"> */}
+            <img
+              className="team-workspace-logo"
+              src={`${import.meta.env.BASE_URL}team-workspace-logo.png`}
+              alt=""
+              width={36}
+              height={36}
+            />
+          {/* </span> */}
+          2M Rich
         </div>
 
         <h1 id="sign-in-title">Sign in</h1>
