@@ -314,9 +314,13 @@ export default function ConnectionActivityChart({
     return () => controller.abort()
   }, [start, endExclusive, memberId, requestKey, validPeriod, activityRevision])
 
-  const selection = viewport?.key === requestKey
+  const defaultEnd = validPeriod
+    ? clamp((Date.now() - startMs) / duration, Math.min(1, MINUTE / duration), 1)
+    : 1
+
+  const selection: TimelineWindow = viewport?.key === requestKey
     ? viewport.selection
-    : { start: 0, end: validPeriod ? Math.min(1, (90 * MINUTE) / duration) : 1 }
+    : { start: 0, end: defaultEnd }
 
   const visibleStart = startMs + duration * selection.start
   const visibleEnd = startMs + duration * selection.end
