@@ -10,6 +10,7 @@ import {
 } from '../../lib/reportingDay'
 import useLinkedInActivityRevision from '../../lib/useLinkedInActivityRevision'
 import './Candidate.css'
+import './CandidatePin.css'
 
 type CandidateProps = {
   memberId: string | null | undefined
@@ -36,7 +37,26 @@ type TimelineEntry = {
   recorded_at: string
 }
 
-type CandidateTab = 'active' | 'reconnection'
+type CandidateTab = 'active' | 'reconnection' | 'pinned'
+
+type CandidatePin = {
+  profile_key: string
+  candidate_name: string | null
+  sender_name: string | null
+  last_request_at: string | null
+  status: string | null
+  member_id?: string | null
+  candidate_avatar_url?: string | null
+  sender_avatar_url?: string | null
+  candidate_connection_count?: string | null
+  candidate_headline?: string | null
+  candidate_location?: string | null
+}
+
+function profileKey(url: string) {
+  return /^https:\/\/(?:www\.)?linkedin\.com\/in\/([a-z0-9_%.-]+)\/?(?:[?#].*)?$/i
+    .exec(url)?.[1].toLowerCase()
+}
 type DateBasis = 'sent' | 'accepted'
 
 const statusLabels: Record<string, string> = {
@@ -132,6 +152,80 @@ function CandidateList({
   const [dateBasis, setDateBasis] = useState<DateBasis>('sent')
   const dateColumn = dateBasis === 'accepted' ? 'accepted_at' : 'occurred_at'
   const activityRevision = useLinkedInActivityRevision()
+  const [pins, setPins] = useState<CandidatePin[] | null>(null)
+  const [pinsError, setPinsError] = useState('')
+  const [pinBusy, setPinBusy] = useState(false)
+  const [pinRevision, setPinRevision] = useState(0)
+  const pinnedView = tab === 'pinned'
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadPins() {
+      const pinRows: CandidatePin[] = []
+      const batchSize = 100
+
+      try {
+        for (let offset = 0; !cancelled; offset += batchSize) {
+          const { data, error: queryError } = await supabase
+            .rpc('candidate_pin_details')
+            .order('pinned_at', { ascending: false })
+            .order('profile_key')
+            .range(offset, offset + batchSize - 1)
+
+          if (cancelled) return
+          if (queryError) throw queryError
+
+          const batch = (data ?? []) as CandidatePin[]
+          pinRows.push(...batch)
+
+          if (batch.length < batchSize) {
+            setPins(pinRows)
+            return
+          }
+        }
+      } catch {
+        if (!cancelled) setPinsError('Could not load pinned candidates.')
+      }
+    }
+
+    void loadPins()
+    return () => { cancelled = true }
+  }, [activityRevision, pinRevision])
+
+  async function togglePin(key: string) {
+    if (!pins || pinBusy) return
+
+    const pinned = pins.some((pin) => pin.profile_key === key)
+    setPinBusy(true)
+    setPinsError('')
+
+    try {
+      const { error: saveError } = pinned
+        ? await supabase.from('candidate_pins').delete().eq('profile_key', key)
+        : await supabase.from('candidate_pins').insert({ profile_key: key })
+
+      if (saveError && (pinned || saveError.code !== '23505')) throw saveError
+      setPins((current) => current && (
+        pinned
+          ? current.filter((pin) => pin.profile_key !== key)
+          : current.some((pin) => pin.profile_key === key)
+            ? current
+            : [{
+                profile_key: key,
+                candidate_name: null,
+                sender_name: null,
+                last_request_at: null,
+                status: null,
+              }, ...current]
+      ))
+    } catch {
+      setPinsError('Could not save your pin. Please try again.')
+    } finally {
+      setPinRevision((current) => current + 1)
+      setPinBusy(false)
+    }
+  }
 
   function selectDateBasis(nextBasis: DateBasis) {
     if (nextBasis === dateBasis) return
@@ -159,6 +253,8 @@ function CandidateList({
   const statusHeading = needsReconnection ? 'Previous Status' : 'Status'
 
   useEffect(() => {
+    if (pinnedView) return
+
     let cancelled = false
 
     async function loadCandidates() {
@@ -245,7 +341,7 @@ function CandidateList({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [memberId, needsReconnection, page, pageSize, filters, selectedDate, dateColumn, activityRevision])
+  }, [memberId, needsReconnection, page, pageSize, filters, selectedDate, dateColumn, activityRevision, pinnedView])
 
   function prepareRequest() {
     setExpandedId(null)
@@ -318,9 +414,16 @@ function CandidateList({
           >
             Need Reconnection
           </button>
+          <button
+            type="button"
+            aria-pressed={pinnedView}
+            onClick={() => selectTab('pinned')}
+          >
+            Pinned
+          </button>
         </div>
 
-        {hasFilters && (
+        {!pinnedView && hasFilters && (
           <button
             type="button"
             className="candidate-clear-filters"
@@ -331,243 +434,317 @@ function CandidateList({
         )}
       </div>
 
-      <div className="candidate-date-row">
-        <p className="candidate-total" role="status" aria-atomic="true">
-          {dateBasis === 'accepted'
-            ? hasFilters ? 'Matching acceptances' : 'Total acceptances'
-            : hasFilters ? 'Matching candidates' : 'Total candidates'}{' '}
-          <strong>{loading || error ? '—' : total.toLocaleString()}</strong>
-        </p>
+      {pinsError && <p role="alert">{pinsError}</p>}
 
-        <fieldset
-          className="reporting-period"
-          aria-label="Candidate date (JST · 6 AM cutoff)"
-        >
-          <div className="reporting-period__controls">
-            <button type="button" onClick={() => selectDate(currentReportingDate())}>
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={() => selectDate(shiftReportingDate(currentReportingDate(), -1))}
-            >
-              Yesterday
-            </button>
-            <button
-              type="button"
-              onClick={() => selectDate(shiftReportingDate(selectedDate, -1))}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              onClick={() => selectDate(shiftReportingDate(selectedDate, 1))}
-            >
-              Next
-            </button>
-            <label>
-              Date basis
-              <select
-                value={dateBasis}
-                onChange={(event) =>
-                  selectDateBasis(event.target.value === 'accepted' ? 'accepted' : 'sent')
-                }
-              >
-                <option value="sent">Request sent</option>
-                <option value="accepted">Marked accepted</option>
-              </select>
-            </label>
-            <label>
-              Date
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={(event) => selectDate(event.target.value)}
-              />
-            </label>
-          </div>
-        </fieldset>
-      </div>
-      <div
-        className="candidate-table-wrap"
-        role="region"
-        aria-label={
-          needsReconnection ? 'Candidates needing reconnection' : 'Active candidates'
-        }
-        tabIndex={0}
-      >
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">No.</th>
-              {showMember && <th scope="col">User Name</th>}
-              <th scope="col">Account Name</th>
-              <th scope="col">Candidate Name</th>
-              <th scope="col">Candidate Profile</th>
-              <th className="candidate-number" scope="col">Connections</th>
-              <th scope="col">Headline</th>
-              <th scope="col">Location</th>
-              <th scope="col">{statusHeading}</th>
-            </tr>
-
-            <tr className="candidate-filter-row">
-              <td />
-
-              {showMember && (
-                <td>
-                  <select
-                    aria-label="Filter by workspace user"
-                    value={filters.user}
-                    onChange={(event) => updateFilter('user', event.target.value)}
-                  >
-                    <option value="">All users</option>
-                    {Object.entries(memberNamesById).map(([id, name]) => (
-                      <option key={id} value={id}>{name}</option>
-                    ))}
-                  </select>
-                </td>
-              )}
-
-              {filterFields.map(({ key, label }) => (
-                <td key={key}>
-                  <input
-                    type="search"
-                    aria-label={`Filter by ${label}`}
-                    placeholder="Search…"
-                    value={filters[key]}
-                    onChange={(event) => updateFilter(key, event.target.value)}
-                  />
-                </td>
-              ))}
-
-              <td>
-                <select
-                  aria-label={`Filter by ${statusHeading}`}
-                  value={filters.status}
-                  onChange={(event) => updateFilter('status', event.target.value)}
-                >
-                  <option value="">All statuses</option>
-                  <option value="pending">Pending</option>
-                  <option value="accepted">Accepted</option>
-                  <option value="chat">Chat</option>
-                  <option value="failed">Failed</option>
-                  <option value="not_interested">Not interested</option>
-                </select>
-              </td>
-            </tr>
-          </thead>
-
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={columnCount}>
-                  <WorkspaceLoader label="Loading candidates" />
-                </td>
-              </tr>
-            ) : error ? (
-              <tr>
-                <td colSpan={columnCount}><p role="alert">{error}</p></td>
-              </tr>
-            ) : rows.length === 0 ? (
-              <tr>
-                <td colSpan={columnCount}><p role="status">{emptyMessage}</p></td>
-              </tr>
-            ) : rows.map((row, index) => {
-              const status = needsReconnection ? row.status_at_archive : row.status
-              const statusLabel = statusLabels[status ?? ''] ?? 'Unknown'
-              const expanded = expandedId === row.id
-              const timelineId = `candidate-timeline-${row.id}`
-              const candidateName = row.candidate_name || 'this candidate'
-              const safeProfileUrl =
-                /^https:\/\/(?:www\.)?linkedin\.com\/in\/[^/\\\s?#]+\/?$/i.test(
-                  row.profile_url,
-                )
-
-              return (
-                <Fragment key={row.id}>
-                  <tr>
-                    <td className="candidate-row-number">
-                      {page * pageSize + index + 1}
-                    </td>
-
-                    {showMember && (
-                      <td>{memberNamesById[row.member_id] ?? 'Unknown'}</td>
-                    )}
-
-                    <td className="candidate-name">
-                      <CandidateIdentity
-                        name={row.sender?.display_name ?? null}
-                        avatarUrl={row.sender?.avatar_url ?? null}
-                      />
-                    </td>
-                    <td className="candidate-name">
-                      <CandidateIdentity
-                        name={row.candidate_name}
-                        avatarUrl={row.candidate_avatar_url}
-                      />
-                    </td>
-                    <td>
-                      {safeProfileUrl ? (
+      {pinnedView ? (
+        <div className="candidate-table-wrap" role="region" aria-label="Pinned candidates" tabIndex={0}>
+          {!pins ? (
+            !pinsError && <WorkspaceLoader label="Loading pinned candidates" />
+          ) : pins.length === 0 ? (
+            <p>No pinned candidates yet.</p>
+          ) : (
+            <table>
+              <thead>
+                <CandidateColumnHeaders showMember={showMember} statusHeading="Status" />
+              </thead>
+              <tbody>
+                {pins.map((pin, index) => {
+                  const name = pin.candidate_name || pin.profile_key
+                  return (
+                    <tr key={pin.profile_key}>
+                      <td className="candidate-row-number">{index + 1}</td>
+                      {showMember && (
+                        <td>{(pin.member_id && memberNamesById[pin.member_id]) || '—'}</td>
+                      )}
+                      <td className="candidate-name">
+                        <CandidateIdentity
+                          name={pin.sender_name}
+                          avatarUrl={pin.sender_avatar_url ?? null}
+                        />
+                      </td>
+                      <td className="candidate-name">
+                        <div className="candidate-pin-cell">
+                          <div className="candidate-pin-identity">
+                            <CandidateIdentity name={name} avatarUrl={pin.candidate_avatar_url ?? null} />
+                          </div>
+                          <CandidatePinButton
+                            name={name}
+                            pinned
+                            disabled={pinBusy}
+                            onClick={() => void togglePin(pin.profile_key)}
+                          />
+                        </div>
+                      </td>
+                      <td>
                         <a
-                          href={row.profile_url}
+                          href={`https://www.linkedin.com/in/${pin.profile_key}/`}
                           target="_blank"
                           rel="noreferrer"
-                          title={row.profile_url}
-                          aria-label={`View LinkedIn profile for ${candidateName} (opens in a new tab)`}
+                          aria-label={`View LinkedIn profile for ${name} (opens in a new tab)`}
                         >
                           View profile <span aria-hidden="true">↗</span>
                         </a>
-                      ) : row.profile_url}
-                    </td>
-                    <td className="candidate-number">
-                      {row.candidate_connection_count ?? '—'}
-                    </td>
-                    <td>{row.candidate_headline ?? '—'}</td>
-                    <td>{row.candidate_location ?? '—'}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="candidate-timeline-toggle"
-                        aria-expanded={expanded}
-                        aria-controls={expanded ? timelineId : undefined}
-                        aria-label={`${statusLabel}. ${expanded ? 'Hide' : 'Show'} outreach history for ${candidateName}`}
-                        onClick={() => setExpandedId(expanded ? null : row.id)}
-                      >
-                        <span className="candidate-status" data-status={status ?? 'unknown'}>
-                          {statusLabel}
+                      </td>
+                      <td className="candidate-number">{pin.candidate_connection_count ?? '—'}</td>
+                      <td>{pin.candidate_headline ?? '—'}</td>
+                      <td>{pin.candidate_location ?? '—'}</td>
+                      <td>
+                        <span className="candidate-status" data-status={pin.status ?? 'unknown'}>
+                          {statusLabels[pin.status ?? ''] ?? 'Unknown'}
                         </span>
-                        <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-                      </button>
-                    </td>
-                  </tr>
-
-                  {expanded && (
-                    <tr className="candidate-timeline-row">
-                      <td colSpan={columnCount}>
-                        <OutreachTimeline
-                          id={timelineId}
-                          outreachId={row.id}
-                          candidateName={candidateName}
-                        />
                       </td>
                     </tr>
-                  )}
-                </Fragment>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+      ) : (
+        <>
+          <div className="candidate-date-row">
+            <p className="candidate-total" role="status" aria-atomic="true">
+              {dateBasis === 'accepted'
+                ? hasFilters ? 'Matching acceptances' : 'Total acceptances'
+                : hasFilters ? 'Matching candidates' : 'Total candidates'}{' '}
+              <strong>{loading || error ? '—' : total.toLocaleString()}</strong>
+            </p>
 
-      <TablePagination
-        page={page}
-        pageSize={pageSize}
-        total={error ? 0 : total}
-        onPageChange={changePage}
-        onPageSizeChange={changePageSize}
-        label="Candidate pages"
-        disabled={loading || Boolean(error)}
-      />
+            <fieldset
+              className="reporting-period"
+              aria-label="Candidate date (JST · 6 AM cutoff)"
+            >
+              <div className="reporting-period__controls">
+                <button type="button" onClick={() => selectDate(currentReportingDate())}>
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectDate(shiftReportingDate(currentReportingDate(), -1))}
+                >
+                  Yesterday
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectDate(shiftReportingDate(selectedDate, -1))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectDate(shiftReportingDate(selectedDate, 1))}
+                >
+                  Next
+                </button>
+                <label>
+                  Date basis
+                  <select
+                    value={dateBasis}
+                    onChange={(event) =>
+                      selectDateBasis(event.target.value === 'accepted' ? 'accepted' : 'sent')
+                    }
+                  >
+                    <option value="sent">Request sent</option>
+                    <option value="accepted">Marked accepted</option>
+                  </select>
+                </label>
+                <label>
+                  Date
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(event) => selectDate(event.target.value)}
+                  />
+                </label>
+              </div>
+            </fieldset>
+          </div>
+          <div
+            className="candidate-table-wrap"
+            role="region"
+            aria-label={
+              needsReconnection ? 'Candidates needing reconnection' : 'Active candidates'
+            }
+            tabIndex={0}
+          >
+            <table>
+              <thead>
+                <CandidateColumnHeaders showMember={showMember} statusHeading={statusHeading} />
+
+                <tr className="candidate-filter-row">
+                  <td />
+
+                  {showMember && (
+                    <td>
+                      <select
+                        aria-label="Filter by workspace user"
+                        value={filters.user}
+                        onChange={(event) => updateFilter('user', event.target.value)}
+                      >
+                        <option value="">All users</option>
+                        {Object.entries(memberNamesById).map(([id, name]) => (
+                          <option key={id} value={id}>{name}</option>
+                        ))}
+                      </select>
+                    </td>
+                  )}
+
+                  {filterFields.map(({ key, label }) => (
+                    <td key={key}>
+                      <input
+                        type="search"
+                        aria-label={`Filter by ${label}`}
+                        placeholder="Search…"
+                        value={filters[key]}
+                        onChange={(event) => updateFilter(key, event.target.value)}
+                      />
+                    </td>
+                  ))}
+
+                  <td>
+                    <select
+                      aria-label={`Filter by ${statusHeading}`}
+                      value={filters.status}
+                      onChange={(event) => updateFilter('status', event.target.value)}
+                    >
+                      <option value="">All statuses</option>
+                      <option value="pending">Pending</option>
+                      <option value="accepted">Accepted</option>
+                      <option value="chat">Chat</option>
+                      <option value="failed">Failed</option>
+                      <option value="not_interested">Not interested</option>
+                    </select>
+                  </td>
+                </tr>
+              </thead>
+
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={columnCount}>
+                      <WorkspaceLoader label="Loading candidates" />
+                    </td>
+                  </tr>
+                ) : error ? (
+                  <tr>
+                    <td colSpan={columnCount}><p role="alert">{error}</p></td>
+                  </tr>
+                ) : rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={columnCount}><p role="status">{emptyMessage}</p></td>
+                  </tr>
+                ) : rows.map((row, index) => {
+                  const status = needsReconnection ? row.status_at_archive : row.status
+                  const statusLabel = statusLabels[status ?? ''] ?? 'Unknown'
+                  const expanded = expandedId === row.id
+                  const timelineId = `candidate-timeline-${row.id}`
+                  const candidateName = row.candidate_name || 'this candidate'
+                  const key = profileKey(row.profile_url)
+                  const pinned = Boolean(pins?.some((pin) => pin.profile_key === key))
+                  const safeProfileUrl =
+                    /^https:\/\/(?:www\.)?linkedin\.com\/in\/[^/\\\s?#]+\/?$/i.test(
+                      row.profile_url,
+                    )
+
+                  return (
+                    <Fragment key={row.id}>
+                      <tr>
+                        <td className="candidate-row-number">
+                          {page * pageSize + index + 1}
+                        </td>
+
+                        {showMember && (
+                          <td>{memberNamesById[row.member_id] ?? 'Unknown'}</td>
+                        )}
+
+                        <td className="candidate-name">
+                          <CandidateIdentity
+                            name={row.sender?.display_name ?? null}
+                            avatarUrl={row.sender?.avatar_url ?? null}
+                          />
+                        </td>
+                        <td className="candidate-name">
+                          <div className="candidate-pin-cell">
+                            <div className="candidate-pin-identity">
+                              <CandidateIdentity
+                                name={row.candidate_name}
+                                avatarUrl={row.candidate_avatar_url}
+                              />
+                            </div>
+                            {key && (
+                              <CandidatePinButton
+                                name={candidateName}
+                                pinned={pinned}
+                                disabled={pinBusy || pins === null}
+                                onClick={() => void togglePin(key)}
+                              />
+                            )}
+                          </div>
+                        </td>
+                        <td>
+                          {safeProfileUrl ? (
+                            <a
+                              href={row.profile_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              title={row.profile_url}
+                              aria-label={`View LinkedIn profile for ${candidateName} (opens in a new tab)`}
+                            >
+                              View profile <span aria-hidden="true">↗</span>
+                            </a>
+                          ) : row.profile_url}
+                        </td>
+                        <td className="candidate-number">
+                          {row.candidate_connection_count ?? '—'}
+                        </td>
+                        <td>{row.candidate_headline ?? '—'}</td>
+                        <td>{row.candidate_location ?? '—'}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="candidate-timeline-toggle"
+                            aria-expanded={expanded}
+                            aria-controls={expanded ? timelineId : undefined}
+                            aria-label={`${statusLabel}. ${expanded ? 'Hide' : 'Show'} outreach history for ${candidateName}`}
+                            onClick={() => setExpandedId(expanded ? null : row.id)}
+                          >
+                            <span className="candidate-status" data-status={status ?? 'unknown'}>
+                              {statusLabel}
+                            </span>
+                            <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+                          </button>
+                        </td>
+                      </tr>
+
+                      {expanded && (
+                        <tr className="candidate-timeline-row">
+                          <td colSpan={columnCount}>
+                            <OutreachTimeline
+                              id={timelineId}
+                              outreachId={row.id}
+                              candidateName={candidateName}
+                            />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            total={error ? 0 : total}
+            onPageChange={changePage}
+            onPageSizeChange={changePageSize}
+            label="Candidate pages"
+            disabled={loading || Boolean(error)}
+          />
+        </>
+      )}
     </section>
   )
 }
@@ -675,5 +852,68 @@ function CandidateIdentity({
       </span>
       <span>{displayName || '—'}</span>
     </span>
+  )
+}
+
+function CandidateColumnHeaders({
+  showMember,
+  statusHeading,
+}: {
+  showMember: boolean
+  statusHeading: string
+}) {
+  return (
+    <tr>
+      <th scope="col">No.</th>
+      {showMember && <th scope="col">User Name</th>}
+      <th scope="col">Account Name</th>
+      <th scope="col">Candidate Name</th>
+      <th scope="col">Candidate Profile</th>
+      <th className="candidate-number" scope="col">Connections</th>
+      <th scope="col">Headline</th>
+      <th scope="col">Location</th>
+      <th scope="col">{statusHeading}</th>
+    </tr>
+  )
+}
+
+function CandidatePinButton({
+  name,
+  pinned,
+  disabled,
+  onClick,
+}: {
+  name: string
+  pinned: boolean
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className="candidate-pin-button"
+      aria-label={`Pin ${name} for follow-up`}
+      aria-pressed={pinned}
+      title={pinned ? 'Unpin candidate' : 'Pin candidate'}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path
+          className="candidate-pin-shape"
+          d="M12 17v5M5 17v-2a3 3 0 0 1 1.66-2.68l2.27-1.14L10 6H8V3h8v3h-2l1.07 5.18 2.27 1.14A3 3 0 0 1 19 15v2Z"
+        />
+      </svg>
+    </button>
   )
 }

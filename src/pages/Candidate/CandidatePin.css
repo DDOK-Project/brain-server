@@ -1,0 +1,51 @@
+.candidate-page .candidate-pin-cell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 6px;
+}
+
+.candidate-page .candidate-pin-identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.candidate-page button.candidate-pin-button {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  min-width: 0;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.candidate-page button.candidate-pin-button:hover:not(:disabled),
+.candidate-page button.candidate-pin-button[aria-pressed="true"] {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  opacity: 1;
+}
+
+.candidate-pin-button[aria-pressed="true"] .candidate-pin-shape {
+  fill: currentColor;
+}
+
+.candidate-page button.candidate-pin-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.candidate-page button.candidate-pin-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
