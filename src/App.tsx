@@ -12,6 +12,7 @@ import Profile, { avatarBucket, getAvatarPath } from './pages/Profile/Profile'
 import WorkspaceLoader from './components/WorkspaceLoader'
 import { supabase } from './lib/supabase'
 import './App.css'
+import './responsive.css'
 
 type WorkspaceRole = 'admin' | 'member'
 type WorkspaceUser = Session['user']

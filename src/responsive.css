@@ -1,0 +1,465 @@
+/* Viewport shell: the sidebar and the page scroll on their own,
+   so short and narrow windows stay usable. */
+
+.workspace {
+  --shell-main: #fff;
+  --shell-aside: #f7f9fa;
+  --shell-line: #dce3e9;
+  --main-pad: clamp(16px, 2vw, 32px);
+
+  box-sizing: border-box;
+  height: calc(100dvh - 24px);
+  min-height: 0;
+  margin: 12px;
+  overflow: hidden;
+  grid-template-columns: minmax(168px, 220px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+html[data-workspace-theme="dark"] .workspace {
+  --shell-main: var(--ws-bg, #111923);
+  --shell-aside: var(--ws-surface, #182331);
+  --shell-line: var(--ws-border, #3c5063);
+}
+
+.workspace > aside {
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--shell-aside);
+  border-right: 1px solid var(--shell-line);
+}
+
+.workspace > main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--main-pad) var(--main-pad);
+  background: var(--shell-main);
+}
+
+/* Keep each page its natural height so the main region scrolls
+   instead of squeezing and clipping the content. */
+.workspace > main > * {
+  flex-shrink: 0;
+}
+
+.workspace-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  flex: none;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  margin: 0 calc(var(--main-pad) * -1) 16px;
+  padding: 16px var(--main-pad) 12px;
+  background: var(--shell-main);
+  border-bottom: 1px solid transparent;
+}
+
+.workspace .workspace-header h1 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace .workspace-session--refined {
+  flex: none;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace .workspace-profile-button {
+  min-width: 0;
+}
+
+.workspace .dashboard-panel,
+.workspace .daily-report,
+.workspace .linkedin-accounts,
+.workspace .candidate-page,
+.workspace .profile-settings,
+.workspace .workspace-users,
+.workspace .workspace-user-page {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace .dashboard-panel {
+  container-type: inline-size;
+}
+
+.workspace .workspace-member-strip {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.workspace .workspace-member-strip > .workspace-member-strip__button {
+  scroll-snap-align: start;
+}
+
+.workspace .reporting-period {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.workspace :is(.dashboard-panel, .candidate-page) .reporting-period__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.workspace :is(.dashboard-panel, .candidate-page) .reporting-period__controls > :is(button, label) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.workspace :is(.dashboard-panel, .candidate-page) .reporting-period__controls > label {
+  flex: 1 1 11rem;
+}
+
+.workspace :is(.dashboard-panel, .candidate-page) .reporting-period__controls :is(input, select) {
+  box-sizing: border-box;
+  inline-size: min(100%, 11rem);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.workspace :is(
+  .linkedin-accounts__table-wrap,
+  .candidate-table-wrap,
+  .workspace-users__table-wrap,
+  .daily-report__table-wrap,
+  .connection-activity__scroll
+) {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.connection-activity__chart {
+  min-width: min(100%, 35rem);
+}
+
+.connection-activity__row {
+  grid-template-columns: minmax(5.75rem, 10rem) minmax(0, 1fr);
+}
+
+.workspace main nav.table-pagination {
+  max-width: 100%;
+}
+
+.workspace-sign-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  min-height: 100dvh;
+  overflow: auto;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+.workspace-sign-in .sign-in-card {
+  flex: none;
+  width: min(100%, 420px);
+  margin-block: auto;
+}
+
+/* Wide windows keep a little inset. Narrow ones use the full screen. */
+@media (min-width: 1400px) and (min-height: 760px) {
+  .workspace {
+    height: calc(100dvh - 32px);
+    margin: 16px;
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+/* Phones and narrow windows: one compact bar, then the page. */
+@media (max-width: 800px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    --main-pad: 14px;
+  }
+
+  .workspace > aside {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      8px
+      max(10px, env(safe-area-inset-left));
+    overflow: hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--shell-line);
+  }
+
+  .workspace-logo {
+    flex: none;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .workspace .team-workspace-logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .workspace nav {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .workspace nav ul {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .workspace nav button {
+    flex: none;
+    width: auto;
+    min-height: 40px;
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+
+  .workspace > main {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .workspace .workspace-header h1 {
+    font-size: 1.35rem;
+  }
+
+  .workspace .workspace-identity__name {
+    max-width: 8ch;
+  }
+
+  .workspace .workspace-session--refined {
+    gap: 8px;
+  }
+
+  .workspace .workspace-session--refined .workspace-session-actions {
+    padding-inline-start: 8px;
+  }
+
+  .workspace :is(input, select, textarea) {
+    font-size: 16px;
+  }
+
+  .dashboard-panel > .connection-activity {
+    --ca-panel-gutter: 12px;
+    margin-inline: 12px;
+  }
+
+  .linkedin-accounts,
+  .candidate-page {
+    padding: 14px;
+  }
+
+  .workspace .profile-settings fieldset,
+  .workspace .profile-settings__photo-preview {
+    padding: 14px;
+  }
+
+  .workspace .profile-settings input[type="file"] {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .workspace .dashboard-panel .reporting-period > .reporting-period__controls,
+  .workspace .candidate-page .reporting-period > .reporting-period__controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workspace .dashboard-panel .reporting-period__controls > button,
+  .workspace .candidate-page .reporting-period__controls > button {
+    width: auto;
+  }
+
+  .workspace .dashboard-panel .reporting-period__controls > label,
+  .workspace .candidate-page .reporting-period__controls > label {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  .workspace .workspace-identity__name {
+    display: none;
+  }
+
+  .workspace .workspace-session--refined .workspace-session-actions {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .workspace :is(.dashboard-panel, .candidate-page) .reporting-period__controls > label {
+    flex-basis: 100%;
+  }
+
+  .workspace :is(.dashboard-panel, .candidate-page) .reporting-period__controls :is(input, select) {
+    inline-size: 100%;
+  }
+
+  .workspace .candidate-page .candidate-date-row,
+  .workspace .candidate-page .candidate-filter-toolbar {
+    align-items: stretch;
+  }
+
+  .workspace .candidate-page .candidate-filter-toolbar > .candidate-clear-filters {
+    margin-inline-start: 0;
+  }
+
+  .linkedin-accounts form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .connection-activity__row:not(.connection-activity__axis) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    min-height: 0;
+    margin-bottom: 8px;
+  }
+
+  .connection-activity__axis {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 1.5rem;
+  }
+
+  .connection-activity__axis > span:first-child {
+    display: none;
+  }
+
+  .connection-activity__track {
+    height: 1.6rem;
+  }
+
+  .connection-activity .connection-overview__heading {
+    align-items: flex-start;
+  }
+}
+
+/* Short windows: keep navigation reachable without eating the page. */
+@media (max-height: 640px) {
+  .workspace {
+    --main-pad: 12px;
+  }
+
+  .workspace > aside {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .workspace-logo {
+    margin-bottom: 12px;
+  }
+
+  .workspace nav ul {
+    gap: 4px;
+  }
+
+  .workspace nav button {
+    padding-block: 8px;
+  }
+
+  .workspace-header {
+    padding-top: 10px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+
+  .workspace .dashboard-panel .metric-cards {
+    padding-top: 12px;
+  }
+
+  .workspace .dashboard-panel .metric-card {
+    min-height: 72px;
+  }
+}
+
+@media (max-width: 800px) and (max-height: 640px) {
+  .workspace-logo {
+    margin-bottom: 0;
+  }
+}
+
+@container (max-width: 720px) {
+  .workspace .daily-report .daily-report__table-wrap table {
+    width: max-content;
+    min-width: 760px;
+    table-layout: auto;
+  }
+
+  .workspace .candidate-page .candidate-date-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .workspace .candidate-page .candidate-date-row > .reporting-period {
+    width: 100%;
+  }
+}
+
+@container (max-width: 520px) {
+  .workspace .dashboard-panel .metric-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .workspace .dashboard-panel .metric-card > .metric-value {
+    font-size: 1.35rem;
+  }
+
+  .workspace .daily-report .daily-report__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .daily-report .daily-report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: 12px;
+  }
+}
