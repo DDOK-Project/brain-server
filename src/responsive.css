@@ -142,6 +142,7 @@ html[data-workspace-theme="dark"] .workspace {
 .workspace :is(
   .linkedin-accounts__table-wrap,
   .candidate-table-wrap,
+  .gmail-table-wrap,
   .workspace-users__table-wrap,
   .daily-report__table-wrap,
   .connection-activity__scroll

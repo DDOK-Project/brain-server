@@ -31,6 +31,11 @@ export default function useLinkedInActivityRevision(enabled = true) {
         { event: '*', schema: 'public', table: 'linkedin_events' },
         scheduleRefresh,
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'gmail_messages' },
+        scheduleRefresh,
+      )
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') scheduleRefresh()
       })

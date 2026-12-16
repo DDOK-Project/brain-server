@@ -1,0 +1,251 @@
+.gmail-page {
+  min-width: 0;
+  padding: 20px 24px 24px;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.gmail-page button,
+.gmail-page select,
+.gmail-page input {
+  font: inherit;
+}
+
+.gmail-date-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.gmail-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: #4d6176;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.gmail-total strong {
+  color: #192a3b;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace .dashboard-panel .gmail-page .gmail-date-row > .reporting-period {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  width: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.workspace .dashboard-panel .gmail-page .reporting-period__controls {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.workspace .dashboard-panel .gmail-page .reporting-period__controls > :is(button, label) {
+  flex: 0 0 auto;
+}
+
+.workspace .dashboard-panel .gmail-page .reporting-period__controls :is(button, select, input) {
+  box-sizing: border-box;
+  min-height: 32px;
+  min-block-size: 32px;
+  padding: 4px 10px;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+.workspace .dashboard-panel .gmail-page .reporting-period__controls > label {
+  gap: 6px;
+  font-size: 0.8125rem;
+}
+
+.workspace .dashboard-panel .gmail-page .reporting-period__controls input[type='date'] {
+  inline-size: 8.5rem;
+}
+
+html[data-workspace-theme='dark'] .workspace .dashboard-panel .gmail-page .reporting-period {
+  background: transparent;
+  border: 0;
+}
+
+.gmail-page [role='alert'],
+.gmail-notice {
+  margin: 0 0 12px;
+}
+
+.gmail-page [role='alert'] {
+  color: #a32121;
+}
+
+.gmail-notice {
+  color: #166534;
+}
+
+.gmail-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.gmail-remove {
+  white-space: nowrap;
+}
+
+.gmail-page .gmail-remove button {
+  min-height: 28px;
+  margin-right: 4px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #a32121;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.gmail-page .gmail-remove button:last-child {
+  margin-right: 0;
+}
+
+.gmail-page .gmail-remove button:hover:not(:disabled) {
+  background: #fde8e7;
+}
+
+.gmail-page .gmail-remove button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.gmail-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #dce4e8;
+  border-radius: 10px;
+}
+
+.gmail-page table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+}
+
+.gmail-page :is(th, td) {
+  padding: 13px 16px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.gmail-page th {
+  background: #f5f7f8;
+  color: #526171;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gmail-page td {
+  border-top: 1px solid #dce4e8;
+  overflow-wrap: anywhere;
+}
+
+.gmail-page tbody tr:hover {
+  background: #f8fbfa;
+}
+
+.gmail-row-number {
+  color: #526171;
+  font-variant-numeric: tabular-nums;
+}
+
+.gmail-empty {
+  color: #526171;
+}
+
+.gmail-status {
+  display: inline-flex;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff3d6;
+  color: #805100;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gmail-status[data-status='Replied'] {
+  background: #dcf3e6;
+  color: #166534;
+}
+
+.gmail-status[data-status='Failed'] {
+  background: #fde8e7;
+  color: #a32121;
+}
+
+.gmail-page :is(button, select, input, .gmail-table-wrap):focus-visible {
+  outline: 2px solid #145c52;
+  outline-offset: 2px;
+}
+
+html[data-workspace-theme='dark'] .workspace .gmail-total {
+  color: var(--muted, #b0c0cc);
+}
+
+html[data-workspace-theme='dark'] .workspace .gmail-total strong {
+  color: #e8f0f5;
+}
+
+html[data-workspace-theme='dark'] .workspace .gmail-page :is(th, .gmail-row-number, .gmail-empty) {
+  color: var(--muted, #b0c0cc);
+}
+
+html[data-workspace-theme='dark'] .workspace .gmail-page tbody tr:hover {
+  background: var(--workspace-raised, #21303c);
+}
+
+html[data-workspace-theme='dark'] .workspace .gmail-notice {
+  color: #8fd4a8;
+}
+
+html[data-workspace-theme='dark'] .workspace .gmail-page .gmail-remove button {
+  background: transparent;
+  color: #f0a8a4;
+}
+
+html[data-workspace-theme='dark'] .workspace .gmail-page .gmail-remove button:hover:not(:disabled) {
+  background: #3a2424;
+}
+
+@container (max-width: 720px) {
+  .gmail-page .gmail-date-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gmail-page .gmail-date-row > .reporting-period {
+    width: 100%;
+  }
+}

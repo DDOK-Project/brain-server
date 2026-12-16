@@ -8,6 +8,7 @@ import Account from './pages/Account/Account'
 import MemberTabs from './pages/Dashboard/components/MemberTabs'
 import Candidate from './pages/Candidate/Candidate'
 import DailyReport from './pages/DailyReport/DailyReport'
+import Gmail from './pages/Gmail/Gmail'
 import Profile, { avatarBucket, getAvatarPath } from './pages/Profile/Profile'
 import WorkspaceLoader from './components/WorkspaceLoader'
 import { supabase } from './lib/supabase'
@@ -22,6 +23,7 @@ const navigation = [
   { page: 'User', icon: '♙' },
   { page: 'Account', icon: '▤' },
   { page: 'Candidate', icon: '◎' },
+  { page: 'Gmail', icon: '✉' },
   { page: 'Daily Report', icon: '▧' },
 ] as const
 
@@ -289,6 +291,17 @@ function Workspace({
             <DailyReport
               memberId={isAdmin ? null : user.id}
               canSubmit={!isAdmin}
+              memberNamesById={memberNamesById}
+            />
+          </section>
+        )}
+
+        {activePage === 'Gmail' && (
+          <section className="dashboard-panel">
+            {memberTabs}
+            <Gmail
+              key={scopeKey}
+              memberId={scopedMemberId}
               memberNamesById={memberNamesById}
             />
           </section>

@@ -464,6 +464,7 @@
 [data-workspace-theme="dark"] :is(
   .linkedin-accounts__table-wrap,
   .candidate-table-wrap,
+  .gmail-table-wrap,
   .workspace-users__table-wrap,
   tbody :is(th, td)
 ) {

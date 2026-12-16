@@ -37,8 +37,19 @@ type LinkedInCounts = {
   linkedin_accept: number
 }
 
+type GmailCounts = {
+  member_id: string
+  member_name: string
+  email_connect: number
+  email_reply: number
+}
+
 function isLinkedInMetric(key: MetricKey) {
   return key === 'linkedin_connect' || key === 'linkedin_accept'
+}
+
+function isEmailMetric(key: MetricKey) {
+  return key === 'email_connect' || key === 'email_reply'
 }
 
 type Report = MetricValues & {
@@ -132,6 +143,8 @@ function ReportView({
     key: string
     reports: Report[]
     activity?: LinkedInCounts[]
+    gmail?: GmailCounts[]
+    gmailReady?: boolean
     error: string
   } | null>(null)
   const [revision, setRevision] = useState(0)
@@ -152,17 +165,35 @@ function ReportView({
   const activityByMember = new Map(
     (currentResult?.activity ?? []).map((counts) => [counts.member_id, counts]),
   )
+  const gmailByMember = new Map(
+    (currentResult?.gmail ?? []).map((counts) => [counts.member_id, counts]),
+  )
   const membersWithReports = new Set(reportTotals.map((row) => row.memberId))
   for (const counts of activityByMember.values()) {
     if (Number(counts.linkedin_connect) > 0 && !membersWithReports.has(counts.member_id)) {
       reportTotals.push({ memberId: counts.member_id, values: {}, singleReport: null })
+      membersWithReports.add(counts.member_id)
+    }
+  }
+  if (currentResult?.gmailReady) {
+    for (const counts of gmailByMember.values()) {
+      const hasEmailActivity = Number(counts.email_connect) > 0 || Number(counts.email_reply) > 0
+      if (hasEmailActivity && !membersWithReports.has(counts.member_id)) {
+        reportTotals.push({ memberId: counts.member_id, values: {}, singleReport: null })
+        membersWithReports.add(counts.member_id)
+      }
     }
   }
 
   for (const row of reportTotals) {
     const counts = activityByMember.get(row.memberId)
+    const gmail = gmailByMember.get(row.memberId)
     row.values.linkedin_connect = Number(counts?.linkedin_connect ?? 0)
     row.values.linkedin_accept = Number(counts?.linkedin_accept ?? 0)
+    if (currentResult?.gmailReady) {
+      row.values.email_connect = Number(gmail?.email_connect ?? 0)
+      row.values.email_reply = Number(gmail?.email_reply ?? 0)
+    }
   }
 
   const periodTotals: Partial<MetricValues> = {}
@@ -173,6 +204,18 @@ function ReportView({
     }
   }
   const showActions = canSubmit && fromDate === toDate
+
+  function automaticMetricValue(key: MetricKey) {
+    if (formCounts?.date !== selectedReportDate) return 'Loading…'
+    if (isLinkedInMetric(key)) {
+      return formCounts.error
+        ? 'Unavailable'
+        : formatNumber.format(Number(formCounts.counts?.[key as 'linkedin_connect' | 'linkedin_accept'] ?? 0))
+    }
+    return formCounts.gmailError
+      ? 'Unavailable'
+      : formatNumber.format(Number(formCounts.gmail?.[key as 'email_connect' | 'email_reply'] ?? 0))
+  }
 
   useEffect(() => {
     if (!validPeriod) return
@@ -201,14 +244,29 @@ function ReportView({
           const batch = data ?? []
           reports.push(...batch)
 
-          if (batch.length < batchSize) {
+            if (batch.length < batchSize) {
             const { data: activity, error: activityError } = await supabase.rpc(
               'daily_report_linkedin_counts',
               { first_day: fromDate, last_day: toDate },
             )
             if (cancelled) return
             if (activityError) throw activityError
-            setResult({ key: requestKey, reports, activity: activity ?? [], error: '' })
+
+            const { data: gmail, error: gmailError } = await supabase.rpc(
+              'daily_report_gmail_counts',
+              { first_day: fromDate, last_day: toDate },
+            )
+            if (cancelled) return
+            if (gmailError) console.error('Gmail report counts failed:', gmailError)
+
+            setResult({
+              key: requestKey,
+              reports,
+              activity: activity ?? [],
+              gmail: gmailError ? [] : gmail ?? [],
+              gmailReady: !gmailError,
+              error: '',
+            })
             return
           }
         }
@@ -234,7 +292,9 @@ function ReportView({
   const [formCounts, setFormCounts] = useState<{
     date: string
     counts: LinkedInCounts | null
+    gmail: GmailCounts | null
     error: boolean
+    gmailError: boolean
   } | null>(null)
 
   useEffect(() => {
@@ -249,13 +309,31 @@ function ReportView({
           only_member: memberId,
         })
         if (error) throw error
+
+        const { data: gmail, error: gmailError } = await supabase.rpc('daily_report_gmail_counts', {
+          first_day: selectedReportDate,
+          last_day: selectedReportDate,
+          only_member: memberId,
+        })
+        if (gmailError) console.error('Gmail report counts failed:', gmailError)
+
         if (!cancelled) setFormCounts({
           date: selectedReportDate,
           counts: data?.[0] ?? null,
+          gmail: gmailError ? null : gmail?.[0] ?? null,
           error: false,
+          gmailError: Boolean(gmailError),
         })
       } catch {
-        if (!cancelled) setFormCounts({ date: selectedReportDate, counts: null, error: true })
+        if (!cancelled) {
+          setFormCounts({
+            date: selectedReportDate,
+            counts: null,
+            gmail: null,
+            error: true,
+            gmailError: true,
+          })
+        }
       }
     }
 
@@ -283,6 +361,7 @@ function ReportView({
 
     for (const metric of metrics) {
       if (isLinkedInMetric(metric.key)) continue
+      if (isEmailMetric(metric.key) && formCounts?.gmailError !== true) continue
       const text = String(fields.get(metric.key) ?? '').trim()
       values[metric.key] = text === '' ? null : Number(text)
     }
@@ -394,15 +473,11 @@ function ReportView({
               {metrics.map((metric) => (
                 <label key={metric.key}>
                   {metric.key === 'working_hours' ? 'Working Time (hours)' : metric.label}
-                  {metric.key === 'linkedin_connect' || metric.key === 'linkedin_accept' ? (
+                  {isLinkedInMetric(metric.key) || (isEmailMetric(metric.key) && formCounts?.gmailError !== true) ? (
                     <input
                       type="text"
                       readOnly
-                      value={formCounts?.date !== selectedReportDate
-                        ? 'Loading…'
-                        : formCounts.error
-                          ? 'Unavailable'
-                          : formatNumber.format(Number(formCounts.counts?.[metric.key] ?? 0))}
+                      value={automaticMetricValue(metric.key)}
                     />
                   ) : (
                     <input
@@ -522,7 +597,10 @@ function ReportView({
                   <tr key={ownerId}>
                       {showUser && (
                       <th scope="row" className="daily-report__user">
-                          {memberNamesById[ownerId] ?? activityByMember.get(ownerId)?.member_name ?? 'Unknown'}
+                          {memberNamesById[ownerId]
+                            ?? activityByMember.get(ownerId)?.member_name
+                            ?? gmailByMember.get(ownerId)?.member_name
+                            ?? 'Unknown'}
                       </th>
                       )}
 
